@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — Student Service Hub</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { darkMode: 'class', theme: { extend: {
+    colors: { paper:'var(--paper)', ink:'var(--ink)', inksoft:'var(--ink-soft)', rule:'var(--rule)',
+      green:{DEFAULT:'var(--green)',dark:'var(--green-dark)'}, pink:{DEFAULT:'var(--pink)',dark:'var(--pink-dark)'} },
+    fontFamily: { display:['Space Grotesk','sans-serif'], sans:['Plus Jakarta Sans','sans-serif'], mono:['JetBrains Mono','monospace'] }
+  } } }
+</script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="font-sans">
+<div class="page-loader"><div class="spinner"></div></div>
+
+<header class="sticky top-0 z-40 glass">
+  <div class="max-w-[1300px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+    <a href="../index.html" class="flex items-center gap-2 font-display font-bold text-lg">
+      <span class="w-9 h-9 rounded-full grad-bg flex items-center justify-center text-white text-sm"><i class="fa-solid fa-bolt"></i></span>
+      <span class="hidden sm:inline">Student Service Hub</span> <span class="text-inksoft font-normal text-sm">/ Admin</span>
+    </a>
+    <div class="flex items-center gap-3">
+      <button data-theme-toggle aria-label="Toggle dark mode" class="w-10 h-10 rounded-full border border-rule flex items-center justify-center hover:border-pink transition">
+        <i data-theme-icon="light" class="fa-solid fa-sun"></i>
+        <i data-theme-icon="dark" class="fa-solid fa-moon hidden"></i>
+      </button>
+      <span id="admin-user" class="hidden sm:block text-sm text-inksoft"></span>
+      <button id="logout-btn" class="btn btn-outline !py-2 !px-4 text-sm"><i class="fa-solid fa-right-from-bracket"></i> Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1300px] mx-auto px-5 sm:px-8 py-8">
+
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-6">
+    <button data-tab="services" class="tab-btn btn btn-grad !py-2.5 !px-5 text-sm">
+      <i class="fa-solid fa-list-check"></i> Services
+    </button>
+    <button data-tab="leads" class="tab-btn btn btn-outline !py-2.5 !px-5 text-sm">
+      <i class="fa-brands fa-whatsapp"></i> Booking Leads
+    </button>
+  </div>
+
+  <!-- ============ SERVICES TAB ============ -->
+  <section id="tab-services">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+      <div>
+        <h2 class="font-display text-2xl font-bold">Manage Services</h2>
+        <p class="text-inksoft text-sm mt-1">Add, edit, or remove services — changes appear on the site instantly.</p>
+      </div>
+      <button id="add-service-btn" class="btn btn-grad !py-2.5 !px-5 text-sm"><i class="fa-solid fa-plus"></i> Add Service</button>
+    </div>
+
+    <div id="services-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    <div id="services-empty" class="hidden text-center py-16 text-inksoft">
+      <i class="fa-solid fa-inbox text-3xl"></i>
+      <p class="mt-3">No services yet — click "Add Service" to publish your first one.</p>
+    </div>
+    <div id="services-loading" class="text-center py-16">
+      <div class="spinner mx-auto text-pink"></div>
+      <p class="mt-3 text-inksoft text-sm">Loading services...</p>
+    </div>
+  </section>
+
+  <!-- ============ LEADS TAB ============ -->
+  <section id="tab-leads" class="hidden">
+    <div class="grid sm:grid-cols-3 gap-5 mb-5">
+      <div class="card p-6"><p class="text-inksoft text-xs uppercase tracking-wide">Total Leads</p><p id="stat-total" class="font-display text-3xl font-bold mt-2">0</p></div>
+      <div class="card p-6"><p class="text-inksoft text-xs uppercase tracking-wide">This Week</p><p id="stat-week" class="font-display text-3xl font-bold mt-2 text-green-dark">0</p></div>
+      <div class="card p-6"><p class="text-inksoft text-xs uppercase tracking-wide">Most Requested</p><p id="stat-top-service" class="font-display text-lg font-bold mt-2 truncate">—</p></div>
+    </div>
+
+    <div class="card p-5 flex flex-wrap items-center gap-3 mb-5">
+      <div class="relative flex-1 min-w-[220px]">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-inksoft text-sm"></i>
+        <input id="search-input" type="text" placeholder="Search by name, phone, service..." class="field !pl-10">
+      </div>
+      <button id="export-btn" class="btn btn-dark !py-2.5 !px-4 text-sm"><i class="fa-solid fa-file-excel"></i> Export to Excel</button>
+    </div>
+
+    <div class="card overflow-x-auto">
+      <table class="w-full text-sm min-w-[800px]">
+        <thead>
+          <tr class="text-left text-inksoft text-xs uppercase tracking-wide border-b border-rule">
+            <th class="py-4 px-5">Customer</th>
+            <th class="py-4 px-5">Service</th>
+            <th class="py-4 px-5">Pages/Slides</th>
+            <th class="py-4 px-5">Deadline</th>
+            <th class="py-4 px-5">Received</th>
+            <th class="py-4 px-5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="leads-tbody" class="divide-y divide-rule"></tbody>
+      </table>
+      <div id="leads-empty" class="hidden text-center py-16 text-inksoft">
+        <i class="fa-brands fa-whatsapp text-3xl"></i>
+        <p class="mt-3">No booking leads yet.</p>
+      </div>
+      <div id="leads-loading" class="text-center py-16">
+        <div class="spinner mx-auto text-pink"></div>
+        <p class="mt-3 text-inksoft text-sm">Loading leads...</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Service Add/Edit modal -->
+<div id="service-modal" class="modal-backdrop hidden">
+  <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-7 relative">
+    <button id="service-modal-close" class="absolute top-5 right-5 w-9 h-9 rounded-full border border-rule flex items-center justify-center hover:border-pink"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="service-modal-title" class="font-display text-2xl font-bold">Add Service</h3>
+    <form id="service-form" class="space-y-4 mt-6">
+      <input type="hidden" id="s-id">
+      <div>
+        <label class="field-label">Service Name *</label>
+        <input required type="text" id="s-name" class="field" placeholder="e.g. Assignment Formatting">
+      </div>
+      <div>
+        <label class="field-label">Description</label>
+        <textarea id="s-description" rows="2" class="field" placeholder="One short sentence about this service"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="field-label">Price (৳) *</label>
+          <input required type="text" id="s-price" class="field" placeholder="e.g. 150">
+        </div>
+        <div>
+          <label class="field-label">Unit</label>
+          <input type="text" id="s-unit" class="field" placeholder="e.g. per page">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="field-label">Icon</label>
+          <select id="s-icon" class="field">
+            <option value="fa-file-lines">📄 Document</option>
+            <option value="fa-book">📘 Notebook</option>
+            <option value="fa-display">🖥️ Presentation</option>
+            <option value="fa-file-word">📝 Word</option>
+            <option value="fa-file-pdf">📕 PDF</option>
+            <option value="fa-id-card">🪪 CV/Resume</option>
+            <option value="fa-pen-nib">✒️ Writing</option>
+            <option value="fa-palette">🎨 Design</option>
+            <option value="fa-chart-simple">📊 Chart/Data</option>
+            <option value="fa-star">⭐ Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Display Order</label>
+          <input type="number" id="s-order" class="field" placeholder="e.g. 1" value="1">
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-inksoft">
+        <input type="checkbox" id="s-active" checked class="w-4 h-4 accent-green">
+        Active (visible on the website)
+      </label>
+      <button type="submit" id="service-submit" class="btn btn-grad w-full text-base">
+        <span id="service-submit-text">Save Service</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script src="../assets/js/main.js"></script>
+<script type="module" src="../assets/js/admin.js"></script>
+</body>
+</html>
